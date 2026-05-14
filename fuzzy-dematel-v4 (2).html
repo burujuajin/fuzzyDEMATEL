@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fuzzy DEMATEL — Multi-Expert Analyzer v4</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#111827;--surface2:#1a2235;--surface3:#212d42;--border:#263047;
+  --accent:#4f8ef7;--accent2:#22d3ee;--green:#10b981;--orange:#f59e0b;--red:#f43f5e;--purple:#a78bfa;
+  --text:#e8edf5;--muted:#5a6a85;--subtle:#8899b4;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+  --radius:10px;--shadow:0 4px 24px rgba(0,0,0,0.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.65;}
+
+/* ── HEADER ── */
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;gap:14px;height:66px;position:sticky;top:0;z-index:300;}
+.hdr-logo{font-family:var(--mono);font-weight:800;font-size:24px;color:var(--accent);letter-spacing:.04em;text-shadow:0 0 28px rgba(79,142,247,.35);}
+.hdr-ver{font-size:12px;color:var(--muted);font-family:var(--mono);background:var(--surface2);padding:2px 8px;border-radius:4px;border:1px solid var(--border);}
+.hdr-sp{flex:1;}
+.hdr-badge{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.3);color:var(--green);font-size:12px;font-family:var(--mono);padding:3px 10px;border-radius:4px;letter-spacing:.05em;}
+
+/* ── LAYOUT ── */
+.main{max-width:1380px;margin:0 auto;padding:24px 18px;}
+
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden;}
+.sec-hd{padding:11px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.snum{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:var(--mono);color:#fff;flex-shrink:0;}
+.snum.a{background:var(--accent);}
+.snum.g{background:var(--green);}
+.snum.p{background:var(--purple);}
+.snum.o{background:var(--orange);}
+.stitle{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;}
+.hd-r{margin-left:auto;display:flex;gap:7px;align-items:center;}
+.sec-bd{padding:16px;}
+
+/* ── INPUTS ── */
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:8px;}
+label{font-size:12px;color:var(--muted);font-weight:500;}
+input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-family:var(--mono);font-size:13px;width:82px;transition:border-color .2s;}
+input[type=number]:focus,input[type=text]:focus{outline:none;border-color:var(--accent);}
+textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-family:var(--mono);font-size:12px;min-height:78px;resize:vertical;transition:border-color .2s;margin-top:6px;}
+textarea:focus{outline:none;border-color:var(--accent);}
+input[type=color]{width:36px;height:28px;padding:2px;border-radius:6px;border:1px solid var(--border);background:var(--bg);cursor:pointer;}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
+select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:7px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+select:focus{outline:none;border-color:var(--accent);}
+
+/* ── BUTTONS ── */
+.btn{padding:7px 16px;border-radius:7px;border:none;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:active{transform:scale(.97);}
+.b-a{background:var(--accent);color:#fff;}.b-a:hover{background:#3a78e6;}
+.b-g{background:var(--green);color:#fff;}.b-g:hover{background:#059669;}
+.b-w{background:var(--orange);color:#111;}.b-w:hover{background:#d97706;}
+.b-gh{background:transparent;border:1px solid var(--border);color:var(--muted);}.b-gh:hover{border-color:var(--accent);color:var(--text);}
+.b-run{background:linear-gradient(130deg,#4f8ef7,#22d3ee);color:#fff;font-size:15px;padding:10px 24px;font-weight:700;letter-spacing:.02em;}
+.b-vis{background:linear-gradient(130deg,#10b981,#22d3ee);color:#fff;font-size:15px;padding:10px 24px;font-weight:700;}
+.b-r{background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.3);color:var(--red);}.b-r:hover{background:rgba(244,63,94,.25);}
+
+/* ── CONFIG GRID ── */
+.cfg-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-bottom:12px;}
+.cfg-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 13px;}
+.cfg-card label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px;}
+.cfg-card input{width:100%;}
+
+/* ── PATH TAGS ── */
+.fmt-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 13px;margin-bottom:8px;}
+.fmt-title{font-size:11px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.path-tags{display:flex;flex-wrap:wrap;gap:3px;max-height:80px;overflow-y:auto;}
+.path-tag{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* ── EXPERT TABLE ── */
+.exp-wrap{overflow:auto;max-height:260px;border:1px solid var(--border);border-radius:8px;margin-top:8px;}
+.exp-tbl{border-collapse:collapse;width:max-content;}
+.exp-tbl th{background:var(--surface2);border:1px solid var(--border);padding:5px 9px;font-family:var(--mono);font-size:10px;color:var(--accent2);white-space:nowrap;position:sticky;top:0;z-index:10;}
+.exp-tbl th.rh{left:0;z-index:11;}
+.exp-tbl td{border:1px solid var(--border);padding:4px 7px;font-family:var(--mono);font-size:10px;text-align:center;}
+.exp-tbl td.rh{background:var(--surface2);color:var(--accent);font-weight:600;position:sticky;left:0;z-index:5;}
+.exp-tbl tr.mrow td{background:rgba(79,142,247,.12);color:var(--accent);font-weight:700;}
+
+/* ── MATRIX TABLE ── */
+.scroll-x{overflow-x:auto;}
+table.mtbl{border-collapse:collapse;width:100%;min-width:max-content;margin-top:8px;}
+.mtbl th{background:var(--surface2);border:1px solid var(--border);padding:6px 9px;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--accent2);white-space:nowrap;}
+.mtbl td{border:1px solid var(--border);padding:2px 4px;text-align:center;}
+.mtbl td.diag{background:rgba(90,106,133,.1);}
+.mtbl td input{background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:11px;width:60px;text-align:center;padding:2px;}
+.mtbl td input:focus{outline:2px solid var(--accent);border-radius:3px;background:rgba(79,142,247,.08);}
+.mtbl td input:disabled{color:var(--muted);}
+.mtbl td.filled input{color:var(--green);}
+
+/* ── RESULTS TABLE ── */
+.rtbl th{color:var(--accent);font-size:12px;}
+.rtbl td{font-family:var(--mono);font-size:12px;padding:8px 12px;}
+.rtbl tr:hover td{background:rgba(79,142,247,.04);}
+.cause-tag{display:inline-block;padding:3px 10px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--green);}
+.effect-tag{display:inline-block;padding:3px 10px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.25);color:var(--red);}
+
+/* ── SUMMARY CARDS ── */
+.sum-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:12px;}
+.scard{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.scard .val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);}
+.scard .lbl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;}
+
+/* ── NOTES / ALERTS ── */
+.note{font-size:12px;color:var(--muted);line-height:1.75;margin-top:5px;}
+.note code{font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:3px;color:var(--accent2);}
+.alert{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);color:#c4b5fd;border-radius:8px;padding:11px 14px;font-size:12px;line-height:1.7;margin-bottom:10px;}
+
+/* ── STEP DIVIDER ── */
+.divider{display:flex;align-items:center;gap:9px;margin:10px 0;}
+.divider span{font-size:10px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.09em;white-space:nowrap;}
+.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ════════════════════════════════════════
+   VISUALIZATION SECTION — SPLIT LAYOUT
+════════════════════════════════════════ */
+.viz-layout{display:grid;grid-template-columns:1fr 310px;gap:0;min-height:520px;}
+@media(max-width:960px){.viz-layout{grid-template-columns:1fr;}}
+
+.viz-charts{padding:16px;display:flex;flex-direction:column;gap:16px;}
+.chart-wrap{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;}
+.chart-caption{text-align:center;font-size:12px;color:var(--muted);margin-top:8px;font-family:var(--mono);}
+.chart-dl-row{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px;}
+
+/* ── EDITOR SIDEBAR ── */
+.viz-editor{border-left:1px solid var(--border);background:var(--surface2);display:flex;flex-direction:column;}
+.ed-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+.ed-tab{padding:9px 11px;cursor:pointer;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:.04em;}
+.ed-tab:hover{color:var(--text);}
+.ed-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.ed-panel{display:none;padding:14px;overflow-y:auto;flex:1;}
+.ed-panel.active{display:block;}
+
+/* ── EDITOR CONTROLS ── */
+.ed-section{margin-bottom:14px;}
+.ed-section-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+.ed-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;}
+.ed-row label{font-size:11px;color:var(--subtle);flex-shrink:0;}
+.ed-row input[type=text]{width:100%;font-size:12px;}
+.ed-row input[type=range]{flex:1;}
+.ed-row span.val{font-family:var(--mono);font-size:11px;color:var(--accent2);min-width:28px;text-align:right;}
+
+/* ── THEME PRESETS ── */
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}
+.theme-card{background:var(--bg);border:2px solid var(--border);border-radius:8px;padding:8px;cursor:pointer;transition:all .2s;text-align:center;}
+.theme-card:hover{border-color:var(--accent);}
+.theme-card.active{border-color:var(--accent);background:rgba(79,142,247,.1);}
+.theme-card .tc-preview{height:28px;border-radius:5px;margin-bottom:5px;display:flex;align-items:center;justify-content:center;gap:4px;}
+.theme-card .tc-name{font-size:10px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.05em;}
+.theme-card .tc-dot{width:8px;height:8px;border-radius:50%;}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.toggle-wrap label{font-size:11px;color:var(--subtle);}
+.toggle{position:relative;width:32px;height:17px;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:17px;transition:.2s;}
+.toggle-slider::before{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;background:var(--muted);border-radius:50%;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:var(--accent);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(15px);background:#fff;}
+
+/* ── COLOR ROW ── */
+.color-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.color-row label{font-size:11px;color:var(--subtle);}
+.color-row input[type=color]{width:40px;height:26px;}
+
+/* ── EXPORT BUTTONS ── */
+.exp-btn-group{display:flex;flex-direction:column;gap:7px;}
+.exp-btn{width:100%;justify-content:center;padding:9px;}
+
+/* ── FILE UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:22px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);position:relative;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(79,142,247,.06);}
+.upload-zone.drag{border-style:solid;}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:28px;margin-bottom:6px;}
+.upload-main{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.upload-sub{font-size:12px;color:var(--muted);}
+.file-status{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 15px;margin-top:10px;font-size:12px;display:none;}
+.file-status.show{display:flex;align-items:flex-start;gap:10px;}
+.file-status .fs-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.file-status .fs-info{flex:1;}
+.file-status .fs-name{font-family:var(--mono);font-size:12px;color:var(--accent2);font-weight:600;}
+.file-status .fs-detail{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.6;}
+.hmap-table-wrap{overflow:auto;max-height:160px;border:1px solid var(--border);border-radius:8px;margin-top:8px;}
+.hmap-table{border-collapse:collapse;width:max-content;}
+.hmap-table th{background:var(--surface2);border:1px solid var(--border);padding:5px 11px;font-family:var(--mono);font-size:10px;color:var(--accent2);}
+.hmap-table td{border:1px solid var(--border);padding:4px 9px;font-family:var(--mono);font-size:10px;}
+.hmap-table td.ok{color:var(--green);}
+.hmap-table td.skip{color:var(--muted);}
+.input-mode-tabs{display:flex;gap:0;margin-bottom:12px;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.imt{padding:9px 18px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);transition:all .15s;flex:1;text-align:center;border:none;}
+.imt.active{background:var(--accent);color:#fff;}
+.imt:not(:last-child){border-right:1px solid var(--border);}
+.input-panel{display:none;}.input-panel.active{display:block;}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--green);color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ── APPEARANCE SETTINGS PANEL ── */
+.ap-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.ap-btn:hover{border-color:var(--accent);color:var(--text);}
+.ap-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex-shrink:0;transition:background .3s;}
+.ap-wrap{position:relative;display:flex;align-items:center;}
+.ap-panel{position:absolute;top:42px;right:0;width:330px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6);z-index:500;overflow:hidden;opacity:0;transform:translateY(-8px) scale(.97);pointer-events:none;transition:all .2s cubic-bezier(.34,1.3,.64,1);}
+.ap-panel.open{opacity:1;transform:translateY(0) scale(1);pointer-events:all;}
+.ap-panel-hd{padding:12px 16px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;display:flex;justify-content:space-between;align-items:center;}
+.ap-close{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:0 2px;background:none;border:none;}
+.ap-close:hover{color:var(--text);}
+.ap-sec{padding:11px 15px;}
+.ap-sec-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px;}
+.ap-divider{height:1px;background:var(--border);}
+.theme-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.tswatch{border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:all .18s;}
+.tswatch:hover{transform:scale(1.05);border-color:var(--accent);}
+.tswatch.active{border-color:var(--accent);}
+.tswatch-bg{height:42px;display:flex;align-items:center;justify-content:center;gap:3px;}
+.tswatch-dot{width:8px;height:8px;border-radius:50%;}
+.tswatch-lbl{font-size:9px;font-weight:700;text-align:center;padding:4px 2px;letter-spacing:.02em;}
+.font-pills{display:flex;flex-wrap:wrap;gap:6px;}
+.fpill{padding:6px 15px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:12px;cursor:pointer;transition:all .15s;}
+.fpill:hover{border-color:var(--accent);color:var(--text);}
+.fpill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <span class="hdr-logo">FUZZY DEMATEL</span>
+  <span class="hdr-ver">v4.0</span>
+  <!-- Appearance button right next to version -->
+  <div class="ap-wrap" id="apWrap">
+    <button class="ap-btn" onclick="toggleAP(event)" title="Page Appearance">
+      <span class="ap-dot" id="apDot"></span>
+      <span>🎨 Appearance</span>
+    </button>
+    <div class="ap-panel" id="apPanel">
+      <div class="ap-panel-hd">
+        <span>Page Appearance</span>
+        <button class="ap-close" onclick="closeAP()">×</button>
+      </div>
+
+      <!-- COLOR THEMES -->
+      <div class="ap-sec">
+        <div class="ap-sec-title">Color Theme</div>
+        <div class="theme-swatches" id="themeSwatch"></div>
+      </div>
+      <div class="ap-divider"></div>
+
+      <!-- FONT TYPE -->
+      <div class="ap-sec">
+        <div class="ap-sec-title">Typography</div>
+        <div class="font-pills" id="fontPills"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-sp"></div>
+  <span class="hdr-badge">Multi-Expert + Visual Editor</span>
+</div>
+
+<div class="main">
+
+<!-- ── ⚙ CONFIG ── -->
+<div class="sec">
+  <div class="sec-hd"><div class="snum p">⚙</div><span class="stitle">Study Configuration</span></div>
+  <div class="sec-bd">
+    <div class="cfg-row">
+      <div class="cfg-card"><label>Number of Factors (n)</label><input id="factorCount" type="number" min="2" max="30" value="12" oninput="onCfg()"/></div>
+      <div class="cfg-card"><label>Number of Experts / Datasets (k)</label><input id="expertCount" type="number" min="1" max="100" value="12" oninput="onCfg()"/></div>
+      <div class="cfg-card" style="display:flex;flex-direction:column;justify-content:flex-end;">
+        <label>&nbsp;</label><button class="btn b-a" onclick="initAll()" style="width:100%;">▶ Initialize</button>
+      </div>
+    </div>
+    <div id="cfgSum" class="note"></div>
+  </div>
+</div>
+
+<!-- ── 1. FACTOR VARIABLE DEFINITION ── -->
+<div class="sec">
+  <div class="sec-hd">
+    <div class="snum a">1</div>
+    <span class="stitle">Factor Variable Definition</span>
+    <div class="hd-r"><button class="btn b-gh" onclick="applyNames()">Apply</button></div>
+  </div>
+  <div class="sec-bd">
+    <div class="alert">
+      <strong>입력 형식:</strong> &nbsp;각 줄에 <code>F1: 변수이름</code> 형식으로 입력하세요.<br>
+      예: <code>F1: Human oversight &nbsp; F2: Access control &nbsp; F3: Audit logging</code><br>
+      경로는 자동으로 <code>F1→F2</code>, <code>F1→F3</code> … 형태로 정의됩니다. 이름만 입력하면 F1, F2 … 가 자동 부여됩니다.
+    </div>
+    <textarea id="factorNames" placeholder="F1: Human oversight&#10;F2: Access control&#10;F3: Audit logging&#10;F4: Incident response&#10;…" style="min-height:90px;"></textarea>
+    <p class="note">※ 공란이면 F1, F2, F3 … 로 자동 레이블됩니다.</p>
+  </div>
+</div>
+
+<!-- ── 2. MULTI-EXPERT INPUT ── -->
+<div class="sec">
+  <div class="sec-hd"><div class="snum g">2</div><span class="stitle">Multi-Expert Raw Data Input</span></div>
+  <div class="sec-bd">
+
+    <div class="alert">
+      <strong>지원 파일 형식:</strong> &nbsp;Excel (.xlsx/.xls) · CSV · TSV<br>
+      • 파일에 <strong>헤더 행</strong>이 있으면 (<code>F1 to F2</code> / <code>F1→F2</code> / <code>F1->F2</code>) 경로를 자동 인식하여 행렬에 배치합니다.<br>
+      • 헤더가 없으면 열 순서를 <code>F1→F2, F1→F3 … Fn→F(n-1)</code> 기본 순서로 간주합니다.<br>
+      • 붙여넣기도 동일하게 지원합니다. &nbsp;|&nbsp; 척도: <code>0–4</code>
+    </div>
+
+    <!-- Input mode tabs -->
+    <div class="input-mode-tabs">
+      <div class="imt active" onclick="switchInput('file')">📂 파일 불러오기</div>
+      <div class="imt" onclick="switchInput('paste')">📋 복사 붙여넣기</div>
+    </div>
+
+    <!-- FILE UPLOAD PANEL -->
+    <div class="input-panel active" id="ip-file">
+      <div class="upload-zone" id="dropZone"
+           ondragover="event.preventDefault();this.classList.add('drag');"
+           ondragleave="this.classList.remove('drag');"
+           ondrop="onDrop(event)">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt"
+               onchange="onFileSelect(this.files[0])"/>
+        <div class="upload-icon">📊</div>
+        <div class="upload-main">클릭하여 파일 선택 또는 드래그 앤 드롭</div>
+        <div class="upload-sub">Excel (.xlsx / .xls) · CSV · TSV 지원 &nbsp;|&nbsp; 헤더 행 자동 인식</div>
+      </div>
+
+      <!-- File status / header map preview -->
+      <div class="file-status" id="fileStatus">
+        <div class="fs-icon">📄</div>
+        <div class="fs-info">
+          <div class="fs-name" id="fsName"></div>
+          <div class="fs-detail" id="fsDetail"></div>
+        </div>
+      </div>
+
+      <!-- Detected header mapping preview -->
+      <div id="headerMapArea"></div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn b-a" onclick="applyFileData()">▶ Apply &amp; Calculate Means</button>
+        <button class="btn b-w" onclick="clearExpert()">⟳ Clear</button>
+      </div>
+    </div>
+
+    <!-- PASTE PANEL -->
+    <div class="input-panel" id="ip-paste">
+      <div class="fmt-box"><div class="fmt-title">경로 열 순서 (헤더 없이 붙여넣을 때 기준)</div><div class="path-tags" id="pathTags"></div></div>
+      <textarea id="expertPaste" placeholder="엑셀에서 k × n(n-1) 데이터 블록 붙여넣기…&#10;첫 행이 헤더(F1 to F2, F1→F2 등)이면 자동 인식합니다." style="min-height:130px;"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn b-a" onclick="parsePasteAuto()">▶ Parse &amp; Calculate Means</button>
+        <button class="btn b-w" onclick="clearExpert()">⟳ Clear</button>
+      </div>
+    </div>
+
+    <div id="expertTable"></div>
+  </div>
+</div>
+
+<!-- ── 3. MEAN MATRIX ── -->
+<div class="sec">
+  <div class="sec-hd">
+    <div class="snum a">3</div><span class="stitle">Aggregated Mean Matrix</span>
+    <div class="hd-r">
+      <button class="btn b-gh" id="editToggle" onclick="toggleEdit()">✎ Manual Edit</button>
+      <button class="btn b-w" onclick="clearMatrix()">⟳ Reset</button>
+    </div>
+  </div>
+  <div class="sec-bd">
+    <p class="note">각 셀 = <strong id="kLabel">12</strong>명 전문가 평균값. 초록색 = 자동 산출. Manual Edit 모드에서 개별 수정 가능.</p>
+    <div id="matrixWrap" class="scroll-x"></div>
+    <div class="divider" style="margin-top:14px;"><span>Or: Paste Pre-computed Mean Matrix</span></div>
+    <textarea id="pasteArea" placeholder="외부에서 산출한 n×n 평균 행렬 붙여넣기…" style="min-height:80px;"></textarea>
+    <div class="row" style="margin-top:8px;"><button class="btn b-a" onclick="applyPasted()">Apply Pre-computed Matrix</button></div>
+  </div>
+</div>
+
+<!-- ── 4. RUN ── -->
+<div class="sec">
+  <div class="sec-hd"><div class="snum a">4</div><span class="stitle">DEMATEL Analysis &amp; Export</span></div>
+  <div class="sec-bd">
+    <div class="row">
+      <button class="btn b-run" onclick="runDematel()">▶ Run DEMATEL</button>
+      <button class="btn b-vis" onclick="openVisWindow()">⬡ Publication Window</button>
+      <button class="btn b-gh" onclick="dlCSV()">↓ CSV</button>
+      <button class="btn b-gh" onclick="saveFolder()">↓ Save to Folder…</button>
+    </div>
+    <p class="note" style="margin-top:8px;"><code>D</code> = Row sum &nbsp;|&nbsp; <code>R</code> = Col sum &nbsp;|&nbsp; <code>D+R</code> = Prominence &nbsp;|&nbsp; <code>D−R</code> ≥ 0 → Cause, &lt; 0 → Effect</p>
+    <div id="sumArea" style="margin-top:12px;"></div>
+    <div id="resultWrap" class="scroll-x" style="margin-top:4px;"></div>
+  </div>
+</div>
+
+<!-- ── 5. VISUALIZATION + EDITOR ── -->
+<div class="sec">
+  <div class="sec-hd">
+    <div class="snum g">5</div>
+    <span class="stitle">Visualization Editor</span>
+    <div class="hd-r" style="font-size:10px;color:var(--muted);">← Charts &nbsp;|&nbsp; Editor Panel →</div>
+  </div>
+
+  <div class="viz-layout">
+
+    <!-- LEFT: CHARTS -->
+    <div class="viz-charts">
+      <div class="chart-wrap" id="chartWrap1">
+        <div class="chart-dl-row">
+          <button class="btn b-gh" style="font-size:10px;padding:4px 10px;" onclick="dlChart('scatter')">↓ PNG</button>
+        </div>
+        <canvas id="scatterChart"></canvas>
+        <div class="chart-caption" id="cap1">Figure 1. Prominence–Relation Map (D+R vs. D−R)</div>
+      </div>
+      <div class="chart-wrap" id="chartWrap2">
+        <div class="chart-dl-row">
+          <button class="btn b-gh" style="font-size:10px;padding:4px 10px;" onclick="dlChart('bar')">↓ PNG</button>
+        </div>
+        <canvas id="barChart"></canvas>
+        <div class="chart-caption" id="cap2">Figure 2. Comparison of D and R Values</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: EDITOR PANEL -->
+    <div class="viz-editor">
+      <div class="ed-tabs">
+        <div class="ed-tab active" onclick="switchTab('theme')">🎨 Theme</div>
+        <div class="ed-tab" onclick="switchTab('color')">🔵 Color</div>
+        <div class="ed-tab" onclick="switchTab('typo')">🔤 Font</div>
+        <div class="ed-tab" onclick="switchTab('titles')">📝 Labels</div>
+        <div class="ed-tab" onclick="switchTab('opts')">⚙ Options</div>
+        <div class="ed-tab" onclick="switchTab('export')">💾 Export</div>
+      </div>
+
+      <!-- TAB: THEME -->
+      <div class="ed-panel active" id="tab-theme">
+        <div class="ed-section-title">Preset Themes</div>
+        <div class="theme-grid">
+          <div class="theme-card active" id="th-apa" onclick="applyTheme('apa')">
+            <div class="tc-preview" style="background:#fff;border:1px solid #ddd;">
+              <div class="tc-dot" style="background:#1d4ed8;"></div>
+              <div class="tc-dot" style="background:#dc2626;"></div>
+            </div>
+            <div class="tc-name">APA White</div>
+          </div>
+          <div class="theme-card" id="th-ieee" onclick="applyTheme('ieee')">
+            <div class="tc-preview" style="background:#f9fafb;border:1px solid #ddd;">
+              <div class="tc-dot" style="background:#000;"></div>
+              <div class="tc-dot" style="background:#666;"></div>
+            </div>
+            <div class="tc-name">IEEE/Mono</div>
+          </div>
+          <div class="theme-card" id="th-nature" onclick="applyTheme('nature')">
+            <div class="tc-preview" style="background:#f0f9ff;border:1px solid #bae6fd;">
+              <div class="tc-dot" style="background:#0369a1;"></div>
+              <div class="tc-dot" style="background:#e11d48;"></div>
+            </div>
+            <div class="tc-name">Nature Blue</div>
+          </div>
+          <div class="theme-card" id="th-dark" onclick="applyTheme('dark')">
+            <div class="tc-preview" style="background:#0f172a;border:1px solid #334155;">
+              <div class="tc-dot" style="background:#34d399;"></div>
+              <div class="tc-dot" style="background:#f87171;"></div>
+            </div>
+            <div class="tc-name">Dark Slide</div>
+          </div>
+          <div class="theme-card" id="th-elsevier" onclick="applyTheme('elsevier')">
+            <div class="tc-preview" style="background:#fff;border:1px solid #ddd;">
+              <div class="tc-dot" style="background:#e17000;"></div>
+              <div class="tc-dot" style="background:#003865;"></div>
+            </div>
+            <div class="tc-name">Elsevier</div>
+          </div>
+          <div class="theme-card" id="th-springer" onclick="applyTheme('springer')">
+            <div class="tc-preview" style="background:#fff8f0;border:1px solid #fcd9a0;">
+              <div class="tc-dot" style="background:#b91c1c;"></div>
+              <div class="tc-dot" style="background:#92400e;"></div>
+            </div>
+            <div class="tc-name">Springer</div>
+          </div>
+        </div>
+        <div class="ed-section-title" style="margin-top:12px;">Chart Background</div>
+        <div class="color-row"><label>Background Color</label><input type="color" id="bgColor" value="#ffffff" oninput="vs.bgColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>Grid Color</label><input type="color" id="gridColor" value="#e5e7eb" oninput="vs.gridColor=this.value;redraw();"/></div>
+      </div>
+
+      <!-- TAB: COLORS -->
+      <div class="ed-panel" id="tab-color">
+        <div class="ed-section-title">Scatter Plot</div>
+        <div class="color-row"><label>Cause Point Color</label><input type="color" id="causeColor" value="#1d4ed8" oninput="vs.causeColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>Effect Point Color</label><input type="color" id="effectColor" value="#dc2626" oninput="vs.effectColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>Label Color</label><input type="color" id="labelColor" value="#111111" oninput="vs.labelColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>Zero-line Color</label><input type="color" id="zeroColor" value="#9ca3af" oninput="vs.zeroColor=this.value;redraw();"/></div>
+        <div class="ed-section-title" style="margin-top:10px;">Bar Chart</div>
+        <div class="color-row"><label>D Bar Color</label><input type="color" id="dBarColor" value="#1d4ed8" oninput="vs.dBarColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>R Bar Color</label><input type="color" id="rBarColor" value="#0891b2" oninput="vs.rBarColor=this.value;redraw();"/></div>
+        <div class="color-row"><label>Axis / Text Color</label><input type="color" id="axisColor" value="#374151" oninput="vs.axisColor=this.value;redraw();"/></div>
+      </div>
+
+      <!-- TAB: TYPOGRAPHY -->
+      <div class="ed-panel" id="tab-typo">
+        <div class="ed-section-title">Font Family</div>
+        <div class="ed-row"><label>Chart Font</label>
+          <select id="fontFamily" onchange="vs.fontFamily=this.value;redraw();">
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Arial" selected>Arial</option>
+            <option value="Helvetica">Helvetica</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Palatino">Palatino</option>
+            <option value="Garamond">Garamond</option>
+          </select>
+        </div>
+        <div class="ed-section-title" style="margin-top:10px;">Font Sizes</div>
+        <div class="ed-row"><label>Title</label><input type="range" id="titleSize" min="9" max="22" value="13" oninput="vs.titleSize=+this.value;redraw();document.getElementById('tsv').textContent=this.value;"/><span class="val" id="tsv">13</span></div>
+        <div class="ed-row"><label>Axis Label</label><input type="range" id="axisSize" min="8" max="18" value="11" oninput="vs.axisSize=+this.value;redraw();document.getElementById('asv').textContent=this.value;"/><span class="val" id="asv">11</span></div>
+        <div class="ed-row"><label>Tick Label</label><input type="range" id="tickSize" min="7" max="14" value="10" oninput="vs.tickSize=+this.value;redraw();document.getElementById('ttsv').textContent=this.value;"/><span class="val" id="ttsv">10</span></div>
+        <div class="ed-row"><label>Data Label</label><input type="range" id="dlSize" min="6" max="14" value="9" oninput="vs.dlSize=+this.value;redraw();document.getElementById('dlsv').textContent=this.value;"/><span class="val" id="dlsv">9</span></div>
+        <div class="ed-row"><label>Legend</label><input type="range" id="legendSize" min="8" max="16" value="10" oninput="vs.legendSize=+this.value;redraw();document.getElementById('lsv').textContent=this.value;"/><span class="val" id="lsv">10</span></div>
+      </div>
+
+      <!-- TAB: LABELS / TITLES -->
+      <div class="ed-panel" id="tab-titles">
+        <div class="ed-section-title">Chart Titles</div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <label>Scatter Chart Title</label>
+          <input type="text" id="sc_title" value="Prominence–Relation Map (D+R vs. D−R)" oninput="vs.scTitle=this.value;redraw();" style="width:100%;"/>
+        </div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;margin-top:8px;">
+          <label>Bar Chart Title</label>
+          <input type="text" id="bar_title" value="Comparison of D and R Values" oninput="vs.barTitle=this.value;redraw();" style="width:100%;"/>
+        </div>
+        <div class="ed-section-title" style="margin-top:10px;">Axis Labels — Scatter</div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <label>X-Axis</label>
+          <input type="text" id="sc_x" value="D+R (Prominence)" oninput="vs.scX=this.value;redraw();" style="width:100%;"/>
+        </div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;">
+          <label>Y-Axis</label>
+          <input type="text" id="sc_y" value="D−R (Relation)" oninput="vs.scY=this.value;redraw();" style="width:100%;"/>
+        </div>
+        <div class="ed-section-title" style="margin-top:10px;">Axis Labels — Bar</div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <label>Y-Axis</label>
+          <input type="text" id="bar_y" value="Score" oninput="vs.barY=this.value;redraw();" style="width:100%;"/>
+        </div>
+        <div class="ed-section-title" style="margin-top:10px;">Figure Captions</div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <label>Caption 1</label>
+          <input type="text" id="cap1txt" value="Figure 1. Prominence–Relation Map (D+R vs. D−R)" oninput="document.getElementById('cap1').textContent=this.value;" style="width:100%;"/>
+        </div>
+        <div class="ed-row" style="flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;">
+          <label>Caption 2</label>
+          <input type="text" id="cap2txt" value="Figure 2. Comparison of D and R Values" oninput="document.getElementById('cap2').textContent=this.value;" style="width:100%;"/>
+        </div>
+      </div>
+
+      <!-- TAB: OPTIONS -->
+      <div class="ed-panel" id="tab-opts">
+        <div class="ed-section-title">Scatter Plot Options</div>
+        <div class="toggle-wrap"><label>Show Data Labels</label><label class="toggle"><input type="checkbox" id="showLabels" checked onchange="vs.showLabels=this.checked;redraw();"/><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><label>Show Zero Reference Line</label><label class="toggle"><input type="checkbox" id="showZero" checked onchange="vs.showZero=this.checked;redraw();"/><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><label>Show Quadrant Shading</label><label class="toggle"><input type="checkbox" id="showQuad" onchange="vs.showQuad=this.checked;redraw();"/><span class="toggle-slider"></span></label></div>
+        <div class="ed-row"><label>Point Size</label><input type="range" id="pointSize" min="4" max="18" value="8" oninput="vs.pointSize=+this.value;redraw();document.getElementById('psv').textContent=this.value;"/><span class="val" id="psv">8</span></div>
+        <div class="ed-row"><label>Label Offset (px)</label><input type="range" id="labelOffset" min="4" max="24" value="8" oninput="vs.labelOffset=+this.value;redraw();document.getElementById('lov').textContent=this.value;"/><span class="val" id="lov">8</span></div>
+        <div class="ed-section-title" style="margin-top:10px;">Bar Chart Options</div>
+        <div class="toggle-wrap"><label>Show Legend</label><label class="toggle"><input type="checkbox" id="showLegend" checked onchange="vs.showLegend=this.checked;redraw();"/><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><label>Show Grid Lines</label><label class="toggle"><input type="checkbox" id="showGrid" checked onchange="vs.showGrid=this.checked;redraw();"/><span class="toggle-slider"></span></label></div>
+        <div class="ed-row"><label>Bar Thickness</label><input type="range" id="barThick" min="5" max="40" value="20" oninput="vs.barThick=+this.value;redraw();document.getElementById('btv').textContent=this.value;"/><span class="val" id="btv">20</span></div>
+      </div>
+
+      <!-- TAB: EXPORT -->
+      <div class="ed-panel" id="tab-export">
+        <div class="ed-section-title">Download Charts (PNG)</div>
+        <div class="exp-btn-group">
+          <button class="btn b-a exp-btn" onclick="dlChart('scatter')">↓ Scatter Chart PNG</button>
+          <button class="btn b-a exp-btn" onclick="dlChart('bar')">↓ Bar Chart PNG</button>
+          <button class="btn b-g exp-btn" onclick="openVisWindow()">⬡ Publication Window (PDF)</button>
+        </div>
+        <div class="ed-section-title" style="margin-top:14px;">PNG Resolution</div>
+        <div class="ed-row"><label>Device Pixel Ratio</label>
+          <select id="dprSel" onchange="vs.dpr=+this.value;">
+            <option value="1">1× (screen)</option>
+            <option value="2" selected>2× (retina)</option>
+            <option value="3">3× (300 dpi equiv.)</option>
+          </select>
+        </div>
+        <div class="ed-section-title" style="margin-top:14px;">Data Export</div>
+        <div class="exp-btn-group">
+          <button class="btn b-gh exp-btn" onclick="dlCSV()">↓ Results CSV</button>
+          <button class="btn b-gh exp-btn" onclick="saveFolder()">↓ Save to Folder…</button>
+        </div>
+      </div>
+
+    </div><!-- /viz-editor -->
+  </div><!-- /viz-layout -->
+</div><!-- /sec -->
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════ STATE ═══════════════════════════ */
+let factors=[], n=12, k=12, paths=[], matrix=[], expertData=[], results=[];
+let sChart=null, bChart=null, manualEdit=false;
+
+/* Visualization Settings */
+const vs = {
+  bgColor:'#ffffff', gridColor:'#e5e7eb',
+  causeColor:'#1d4ed8', effectColor:'#dc2626', labelColor:'#111111', zeroColor:'#9ca3af',
+  dBarColor:'#1d4ed8', rBarColor:'#0891b2', axisColor:'#374151',
+  fontFamily:'Arial', titleSize:13, axisSize:11, tickSize:10, dlSize:9, legendSize:10,
+  scTitle:'Prominence–Relation Map (D+R vs. D−R)', barTitle:'Comparison of D and R Values',
+  scX:'D+R (Prominence)', scY:'D−R (Relation)', barY:'Score',
+  showLabels:true, showZero:true, showQuad:false, showLegend:true, showGrid:true,
+  pointSize:8, labelOffset:8, barThick:20, dpr:2
+};
+
+/* ══════════════ THEME PRESETS ══════════════ */
+const THEMES = {
+  apa:{bgColor:'#ffffff',gridColor:'#d1d5db',causeColor:'#1d4ed8',effectColor:'#dc2626',labelColor:'#111111',zeroColor:'#9ca3af',dBarColor:'#1d4ed8',rBarColor:'#0891b2',axisColor:'#111111',fontFamily:'Times New Roman',titleSize:13,axisSize:11,tickSize:10,dlSize:9,legendSize:11},
+  ieee:{bgColor:'#ffffff',gridColor:'#e5e7eb',causeColor:'#000000',effectColor:'#666666',labelColor:'#000000',zeroColor:'#aaaaaa',dBarColor:'#333333',rBarColor:'#888888',axisColor:'#000000',fontFamily:'Arial',titleSize:11,axisSize:10,tickSize:9,dlSize:8,legendSize:10},
+  nature:{bgColor:'#f0f9ff',gridColor:'#bae6fd',causeColor:'#0369a1',effectColor:'#e11d48',labelColor:'#0c4a6e',zeroColor:'#7dd3fc',dBarColor:'#0369a1',rBarColor:'#0ea5e9',axisColor:'#0c4a6e',fontFamily:'Helvetica',titleSize:13,axisSize:11,tickSize:10,dlSize:9,legendSize:11},
+  dark:{bgColor:'#0f172a',gridColor:'#1e293b',causeColor:'#34d399',effectColor:'#f87171',labelColor:'#e2e8f0',zeroColor:'#475569',dBarColor:'#3b82f6',rBarColor:'#22d3ee',axisColor:'#94a3b8',fontFamily:'Arial',titleSize:13,axisSize:11,tickSize:10,dlSize:9,legendSize:11},
+  elsevier:{bgColor:'#ffffff',gridColor:'#e5e7eb',causeColor:'#e17000',effectColor:'#003865',labelColor:'#111111',zeroColor:'#aaaaaa',dBarColor:'#e17000',rBarColor:'#003865',axisColor:'#003865',fontFamily:'Arial',titleSize:12,axisSize:11,tickSize:10,dlSize:9,legendSize:10},
+  springer:{bgColor:'#fff8f0',gridColor:'#fde68a',causeColor:'#b91c1c',effectColor:'#92400e',labelColor:'#1c1917',zeroColor:'#d97706',dBarColor:'#b91c1c',rBarColor:'#92400e',axisColor:'#1c1917',fontFamily:'Palatino',titleSize:13,axisSize:11,tickSize:10,dlSize:9,legendSize:11}
+};
+
+function applyTheme(name){
+  const t=THEMES[name]; if(!t)return;
+  Object.assign(vs,t);
+  // sync UI
+  const M={'bgColor':'bgColor','gridColor':'gridColor','causeColor':'causeColor','effectColor':'effectColor','labelColor':'labelColor','zeroColor':'zeroColor','dBarColor':'dBarColor','rBarColor':'rBarColor','axisColor':'axisColor'};
+  for(const[id,k2] of Object.entries(M)){const el=document.getElementById(id);if(el)el.value=vs[k2];}
+  const S={'fontFamily':'fontFamily','titleSize':'titleSize','axisSize':'axisSize','tickSize':'tickSize','dlSize':'dlSize','legendSize':'legendSize'};
+  for(const[id,k2] of Object.entries(S)){const el=document.getElementById(id);if(el)el.value=vs[k2];}
+  // slider labels
+  ['tsv','asv','ttsv','dlsv','lsv'].forEach((id,i)=>{
+    const v=[vs.titleSize,vs.axisSize,vs.tickSize,vs.dlSize,vs.legendSize][i];
+    const el=document.getElementById(id);if(el)el.textContent=v;
+  });
+  // active card
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('active'));
+  const tc=document.getElementById('th-'+name);if(tc)tc.classList.add('active');
+  redraw();
+  showToast(`Theme applied: ${name.toUpperCase()}`,'var(--accent)');
+}
+
+/* ══════════════ TABS ══════════════ */
+function switchTab(name){
+  document.querySelectorAll('.ed-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ed-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+/* ══════════════ CONFIG / INIT ══════════════ */
+function onCfg(){
+  const nv=parseInt(document.getElementById('factorCount').value,10)||12;
+  const kv=parseInt(document.getElementById('expertCount').value,10)||12;
+  document.getElementById('cfgSum').innerHTML=
+    `<span style="color:var(--accent2);">n = ${nv}</span> &nbsp;|&nbsp; <span style="color:var(--green);">k = ${kv}</span> &nbsp;|&nbsp; Paths = <strong>${nv*(nv-1)}</strong> &nbsp;|&nbsp; Total data points = <strong>${nv*(nv-1)*kv}</strong>`;
+}
+
+function initAll(){
+  n=parseInt(document.getElementById('factorCount').value,10)||12;
+  k=parseInt(document.getElementById('expertCount').value,10)||12;
+  document.getElementById('kLabel').textContent=k;
+  parseFactorNames();
+  buildPaths();
+  matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:null));
+  expertData=[]; results=[];
+  renderPathTags(); renderMatrix();
+  document.getElementById('resultWrap').innerHTML='';
+  document.getElementById('sumArea').innerHTML='';
+  document.getElementById('expertTable').innerHTML='';
+  onCfg();
+  showToast(`Initialized: ${n} factors × ${k} experts (${n*(n-1)} paths)`,'var(--accent)');
+}
+
+function parseFactorNames(){
+  const lines=document.getElementById('factorNames').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  factors=Array.from({length:n},(_,i)=>{
+    const raw=lines[i]||'';
+    if(!raw)return `F${i+1}`;
+    // parse "F1: Name" or "F1 Name" or just "Name"
+    const m=raw.match(/^F\d+[:\s]+(.+)$/i);
+    if(m)return `F${i+1}: ${m[1].trim()}`;
+    // check if starts with D+digit
+    const m2=raw.match(/^(F\d+)$/i);
+    if(m2)return m2[1].toUpperCase();
+    return `F${i+1}: ${raw}`;
+  });
+}
+
+function getShortLabel(i){
+  // Returns "F1" from "F1: Variable name"
+  const m=factors[i].match(/^(F\d+)/);
+  return m?m[1]:factors[i];
+}
+
+function applyNames(){
+  parseFactorNames();
+  buildPaths();
+  renderPathTags();
+  renderMatrix();
+  if(results.length){results.forEach((r,i)=>r.factor=factors[i]);renderResults();}
+  redraw();
+  showToast('Factor names updated.');
+}
+
+/* ══════════════ PATHS ══════════════ */
+function buildPaths(){
+  paths=[];
+  for(let i=0;i<n;i++)
+    for(let j=0;j<n;j++)
+      if(i!==j) paths.push({from:i,to:j,label:`${getShortLabel(i)}→${getShortLabel(j)}`});
+}
+
+function renderPathTags(){
+  document.getElementById('pathTags').innerHTML=
+    paths.map((p,i)=>`<span class="path-tag" title="Col ${i+1}">${p.label}</span>`).join('');
+}
+
+/* ══════════════ INPUT MODE TABS ══════════════ */
+function switchInput(mode){
+  document.querySelectorAll('.imt').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.input-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('ip-'+mode).classList.add('active');
+  event.target.classList.add('active');
+}
+
+/* ══════════════ PATH HEADER DETECTION ══════════════ */
+/*
+  전략: 헤더 문자열에서 F+숫자가 등장하는 순서를 그대로 방향으로 해석합니다.
+    "F1 to F2"               → F1→F2
+    "F2 to F1"               → F2→F1  (첫 등장 = From, 두 번째 = To)
+    "F2가 F1에 미치는 영향"   → F2→F1
+    "The impact of F1 on F2" → F1→F2
+    "F2->F1"  /  "F3→F7"    → 그대로 인식
+*/
+function parsePathHeader(raw){
+  if(!raw) return null;
+  const s = String(raw).trim();
+  // 문장 내 F+숫자 등장 순서를 모두 수집
+  const hits = [...s.matchAll(/[Ff](\d+)/gi)];
+  if(hits.length < 2) return null;
+  const fi = parseInt(hits[0][1]) - 1;  // 첫 번째 등장 = From
+  const ti = parseInt(hits[1][1]) - 1;  // 두 번째 등장 = To
+  if(fi < 0 || ti < 0 || fi >= n || ti >= n || fi === ti) return null;
+  return {from: fi, to: ti};
+}
+
+function shortPathLabel(from,to){
+  return `${getShortLabel(from)}→${getShortLabel(to)}`;
+}
+
+/* Given headers array, return colMap: colIndex→{from,to} or null,
+   and stats about how many were matched */
+function buildColMap(headers){
+  const map={};
+  let matched=0,skipped=0;
+  headers.forEach((h,ci)=>{
+    const p=parsePathHeader(h);
+    if(p){map[ci]=p;matched++;}
+    else skipped++;
+  });
+  return {map,matched,skipped};
+}
+
+/* ══════════════ CORE: PROCESS RAW TABLE ══════════════ */
+/* headers: string[] or null, dataRows: number[][] */
+function applyRawTable(headers, dataRows, sourceName){
+  if(!dataRows||!dataRows.length){showToast('No data rows found.','var(--red)');return;}
+
+  let colMap=null;
+  let useHeaderMapping=false;
+
+  if(headers){
+    const {map,matched,skipped}=buildColMap(headers);
+    if(matched>0){
+      colMap=map;
+      useHeaderMapping=true;
+      renderHeaderMap(headers,map,matched,skipped,sourceName);
+    }
+  }
+
+  // Determine actual data rows (already separated from headers by caller)
+  const numCols=dataRows[0].length;
+
+  if(useHeaderMapping){
+    /* Header-guided mapping — rows can be any count (= experts) */
+    expertData=dataRows;
+    const actualK=dataRows.length;
+
+    /* Accumulate sums per matrix cell */
+    const sums=Array.from({length:n},()=>Array(n).fill(0));
+    const counts=Array.from({length:n},()=>Array(n).fill(0));
+
+    dataRows.forEach(row=>{
+      Object.entries(colMap).forEach(([ci,p])=>{
+        const v=row[parseInt(ci)];
+        if(!isNaN(v)&&v!==null&&v!==undefined){
+          sums[p.from][p.to]+=v;
+          counts[p.from][p.to]++;
+        }
+      });
+    });
+
+    matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>{
+      if(i===j)return 0;
+      return counts[i][j]>0?Math.round(sums[i][j]/counts[i][j]*1000)/1000:null;
+    }));
+
+    /* Build display means aligned to paths[] for table */
+    const means=paths.map(p=>counts[p.from][p.to]>0?sums[p.from][p.to]/counts[p.from][p.to]:0);
+    renderMatrix(true);
+    renderExpertTable(dataRows,means,headers);
+    showToast(`✓ ${actualK} experts × ${Object.keys(colMap).length} paths mapped. Means applied.`);
+
+  } else {
+    /* No headers — use standard path order */
+    const ec=n*(n-1);
+    if(dataRows.length!==k){
+      showToast(`Expected ${k} expert rows, got ${dataRows.length}. Set k correctly or add path headers.`,'var(--orange)');
+    }
+    if(numCols!==ec){
+      showToast(`Column count ${numCols} ≠ expected ${ec}. Add path headers or check data.`,'var(--red)');return;
+    }
+    expertData=dataRows;
+    const means=Array.from({length:ec},(_,ci)=>{
+      const vals=dataRows.map(r=>isNaN(r[ci])?0:r[ci]);
+      return Math.round(vals.reduce((a,b)=>a+b,0)/dataRows.length*1000)/1000;
+    });
+    matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:null));
+    paths.forEach((p,ci)=>{matrix[p.from][p.to]=means[ci];});
+    renderMatrix(true);
+    renderExpertTable(dataRows,means,null);
+    showToast(`Parsed: ${dataRows.length} rows × ${ec} paths (no headers, standard order).`);
+  }
+}
+
+/* ══════════════ HEADER MAP PREVIEW ══════════════ */
+function renderHeaderMap(headers,map,matched,skipped,src){
+  const show=Math.min(headers.length,20);
+  let h=`<div style="margin-top:10px;">`;
+  h+=`<div style="font-size:10px;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;">`;
+  h+=`Header Recognition — ${matched} paths mapped${skipped?' · '+skipped+' skipped':''}</div>`;
+  h+='<div class="hmap-table-wrap"><table class="hmap-table"><thead><tr><th>Col</th><th>원본 헤더</th><th>인식 결과</th><th>행렬 위치</th></tr></thead><tbody>';
+  headers.slice(0,show).forEach((hd,ci)=>{
+    const p=map[ci];
+    if(p){
+      h+=`<tr><td>${ci+1}</td><td>${esc(hd)}</td><td class="ok">✓ ${esc(shortPathLabel(p.from,p.to))}</td><td class="ok">[${p.from+1}][${p.to+1}]</td></tr>`;
+    } else {
+      h+=`<tr><td>${ci+1}</td><td>${esc(hd)}</td><td class="skip">— (skip)</td><td class="skip">—</td></tr>`;
+    }
+  });
+  if(headers.length>show)h+=`<tr><td colspan="4" style="color:var(--muted);text-align:center;">… +${headers.length-show} more columns</td></tr>`;
+  h+='</tbody></table></div></div>';
+  document.getElementById('headerMapArea').innerHTML=h;
+}
+
+/* ══════════════ FILE UPLOAD ══════════════ */
+let pendingFileData=null; // {headers, dataRows}
+
+function onDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f)onFileSelect(f);
+}
+
+function onFileSelect(file){
+  if(!file)return;
+  const name=file.name.toLowerCase();
+  const st=document.getElementById('fileStatus');
+  st.classList.add('show');
+  document.getElementById('fsName').textContent=file.name;
+  document.getElementById('fsDetail').textContent=`크기: ${(file.size/1024).toFixed(1)} KB · 분석 중…`;
+  document.getElementById('headerMapArea').innerHTML='';
+  pendingFileData=null;
+
+  if(name.endsWith('.xlsx')||name.endsWith('.xls')){
+    const reader=new FileReader();
+    reader.onload=e=>parseXLSX(e.target.result,file.name);
+    reader.readAsArrayBuffer(file);
+  } else {
+    // CSV / TSV / TXT
+    const reader=new FileReader();
+    reader.onload=e=>parseCSVText(e.target.result,file.name);
+    reader.readAsText(file,'UTF-8');
+  }
+}
+
+function parseXLSX(buffer,fname){
+  try{
+    const wb=XLSX.read(buffer,{type:'arraybuffer'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    processRawArray(raw,fname);
+  }catch(e){
+    showToast('Excel parse error: '+e.message,'var(--red)');
+    document.getElementById('fsDetail').textContent='Error: '+e.message;
+  }
+}
+
+function parseCSVText(text,fname){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  // Detect delimiter: tab > comma > semicolon
+  const sample=lines[0]||'';
+  const delim=sample.includes('\t')?'\t':sample.includes(',')?',':';';
+  const raw=lines.map(l=>l.split(delim).map(c=>c.trim().replace(/^"|"$/g,'')));
+  processRawArray(raw,fname);
+}
+
+/* Shared: decide if row[0] is a header row */
+function processRawArray(raw,fname){
+  if(!raw||raw.length<2){showToast('File too small or empty.','var(--red)');return;}
+
+  // Check if first row looks like headers (contains non-numeric or path-label strings)
+  const firstRow=raw[0].map(c=>String(c).trim());
+  const isHeaderRow=firstRow.some(c=>isNaN(parseFloat(c))&&c!=='');
+
+  let headers=null, dataRows=[];
+  if(isHeaderRow){
+    headers=firstRow;
+    dataRows=raw.slice(1).filter(r=>r.some(c=>c!==''&&c!==null&&c!==undefined))
+      .map(r=>r.map(c=>{const v=parseFloat(c);return isNaN(v)?0:v;}));
+  } else {
+    dataRows=raw.filter(r=>r.some(c=>c!==''&&c!==null&&c!==undefined))
+      .map(r=>r.map(c=>{const v=parseFloat(c);return isNaN(v)?0:v;}));
+  }
+
+  // Remove trailing empty cols
+  const maxCols=Math.max(...dataRows.map(r=>r.length));
+  dataRows=dataRows.map(r=>{while(r.length<maxCols)r.push(0);return r;});
+
+  const detail=`${isHeaderRow?'헤더 행 감지':'헤더 없음'} · 데이터 행: ${dataRows.length}행 × ${maxCols}열`+
+    (headers?` · 경로 헤더: ${headers.filter(h=>parsePathHeader(h)).length}개 인식`:'');
+  document.getElementById('fsDetail').textContent=detail;
+
+  pendingFileData={headers,dataRows,fname};
+
+  // Show header preview immediately
+  if(headers){
+    const {map,matched,skipped}=buildColMap(headers);
+    if(matched>0)renderHeaderMap(headers,map,matched,skipped,fname);
+    else{
+      document.getElementById('headerMapArea').innerHTML=
+        `<div style="font-size:11px;color:var(--orange);margin-top:8px;">⚠ 경로 헤더를 인식하지 못했습니다. 표준 열 순서를 적용합니다.</div>`;
+    }
+  }
+  showToast(`파일 로드 완료: ${fname}`,'var(--accent)');
+}
+
+function applyFileData(){
+  if(!pendingFileData){showToast('먼저 파일을 선택하세요.','var(--orange)');return;}
+  applyRawTable(pendingFileData.headers,pendingFileData.dataRows,pendingFileData.fname);
+}
+
+/* ══════════════ PASTE (AUTO HEADER DETECT) ══════════════ */
+function parsePasteAuto(){
+  const text=document.getElementById('expertPaste').value.trim();
+  if(!text){showToast('No data pasted.','var(--red)');return;}
+  const lines=text.split(/\n/).filter(l=>l.trim());
+  const sample=lines[0]||'';
+  const delim=sample.includes('\t')?'\t':',';
+  const raw=lines.map(l=>l.split(delim).map(c=>c.trim().replace(/^"|"$/g,'')));
+  processRawArray(raw,'paste');
+  if(pendingFileData)applyRawTable(pendingFileData.headers,pendingFileData.dataRows,'paste');
+}
+
+// Keep old name for any lingering references
+function parseExpert(){parsePasteAuto();}
+
+function renderExpertTable(rows,means,headers){
+  const show=Math.min(paths.length,18);
+  const hdrRow=headers?headers.slice(0,show).map((h,i)=>{
+    const p=parsePathHeader(h);
+    return p?`<span style="color:var(--green);">${esc(shortPathLabel(p.from,p.to))}</span>`
+            :`<span style="color:var(--muted);">${esc(String(h).substring(0,12))}</span>`;
+  }):paths.slice(0,show).map(p=>`<span>${esc(p.label)}</span>`);
+
+  let h=`<div style="font-size:10px;color:var(--muted);margin:10px 0 5px;">
+    전문가별 원본 데이터 (처음 ${show}개 경로 표시 · 전체 ${paths.length}개)
+    &nbsp;|&nbsp; <strong style="color:var(--green);">MEAN 행</strong> = 행렬에 반영된 평균값
+  </div>`;
+  h+='<div class="exp-wrap"><table class="exp-tbl"><thead><tr><th class="rh">Expert</th>';
+  hdrRow.forEach((lbl,i)=>{h+=`<th title="Col ${i+1}">${lbl}</th>`;});
+  if(paths.length>show)h+=`<th style="color:var(--muted);">…+${paths.length-show}</th>`;
+  h+='</tr></thead><tbody>';
+  rows.forEach((row,ri)=>{
+    h+=`<tr><td class="rh">E${ri+1}</td>`;
+    for(let ci=0;ci<show;ci++)h+=`<td>${(row[ci]===undefined||isNaN(row[ci]))?'—':Number(row[ci]).toFixed(1)}</td>`;
+    if(paths.length>show)h+=`<td>…</td>`;
+    h+='</tr>';
+  });
+  h+=`<tr class="mrow"><td class="rh">MEAN</td>`;
+  means.slice(0,show).forEach(m=>{h+=`<td>${m.toFixed(3)}</td>`;});
+  if(paths.length>show)h+=`<td>…</td>`;
+  h+='</tr></tbody></table></div>';
+  document.getElementById('expertTable').innerHTML=h;
+}
+
+function clearExpert(){
+  const fp=document.getElementById('expertPaste');
+  if(fp)fp.value='';
+  const fi=document.getElementById('fileInput');
+  if(fi)fi.value='';
+  document.getElementById('expertTable').innerHTML='';
+  document.getElementById('headerMapArea').innerHTML='';
+  const st=document.getElementById('fileStatus');
+  if(st)st.classList.remove('show');
+  pendingFileData=null;
+  expertData=[];
+  matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:null));
+  renderMatrix();
+  showToast('Expert data cleared.','var(--orange)');
+}
+
+/* ══════════════ MATRIX ══════════════ */
+function renderMatrix(hi){
+  let h='<table class="mtbl"><thead><tr><th style="background:var(--surface);">From\To</th>';
+  factors.forEach(f=>{h+=`<th title="${esc(f)}">${esc(getShortLabel(factors.indexOf(f)))}</th>`;});
+  h+='</tr></thead><tbody>';
+  for(let i=0;i<n;i++){
+    h+=`<tr><th style="background:var(--surface2);color:var(--text);font-size:9px;white-space:nowrap;" title="${esc(factors[i])}">${esc(getShortLabel(i))}</th>`;
+    for(let j=0;j<n;j++){
+      if(i===j){h+=`<td class="diag"><input value="0" disabled style="color:var(--muted);width:40px;"></td>`;}
+      else{
+        const v=matrix[i][j];
+        const dv=(v===null||v===undefined)?'':(+v).toFixed(3);
+        const isFilled=(v!==null&&v!==undefined);
+        const ro=(!manualEdit&&isFilled)?'readonly style="color:var(--green);"':'';
+        h+=`<td class="${isFilled?'filled':''}"><input type="number" step="0.001" min="0" value="${dv}" onchange="updateCell(${i},${j},this.value)" onblur="fmtCell(this)" ${ro} placeholder="—"></td>`;
+      }
+    }
+    h+='</tr>';
+  }
+  h+='</tbody></table>';
+  document.getElementById('matrixWrap').innerHTML=h;
+}
+
+function fmtCell(el){const v=parseFloat(el.value);if(!isNaN(v))el.value=v.toFixed(3);}
+function updateCell(i,j,v){
+  if(v===''||v===null){matrix[i][j]=null;return;}
+  const num=Math.round(parseFloat(v)*1000)/1000;  // round to 3dp
+  matrix[i][j]=num;
+  // Reflect formatted value back into the input field
+  const inputs=document.querySelectorAll('#matrixWrap input[type=number]');
+  // find the right cell by data position encoded in onchange attr — refresh entire matrix display
+  // (lightweight: just update this cell's value in the DOM)
+  const allInputs=[...inputs];
+  let idx=0;
+  for(let ii=0;ii<n;ii++){
+    for(let jj=0;jj<n;jj++){
+      if(ii===jj)continue;
+      if(ii===i&&jj===j){
+        if(allInputs[idx])allInputs[idx].value=num.toFixed(3);
+        return;
+      }
+      idx++;
+    }
+  }
+}
+
+function toggleEdit(){
+  manualEdit=!manualEdit;
+  document.getElementById('editToggle').textContent=manualEdit?'🔒 Lock':'✎ Manual Edit';
+  renderMatrix(expertData.length>0);
+  showToast(manualEdit?'Manual edit enabled.':'Matrix locked.',manualEdit?'var(--orange)':'var(--accent)');
+}
+
+function applyPasted(){
+  const text=document.getElementById('pasteArea').value.trim();
+  if(!text){showToast('No data.','var(--red)');return;}
+  const rows=text.split(/\n/).map(r=>r.trim().split(/\t|,|\s+/).filter(Boolean).map(Number));
+  if(rows.length!==n||rows.some(r=>r.length!==n)){showToast(`Expected ${n}×${n}.`,'var(--red)');return;}
+  matrix=rows.map((row,i)=>row.map((v,j)=>i===j?0:(isNaN(v)?0:v)));
+  renderMatrix(true);showToast('Matrix applied.');
+}
+
+function clearMatrix(){
+  matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?0:null));
+  renderMatrix();showToast('Matrix reset.','var(--orange)');
+}
+
+/* ══════════════ DEMATEL MATH ══════════════ */
+function getMx(){return matrix.map((row,i)=>row.map((v,j)=>i===j?0:Number(v||0)));}
+function normMx(A){const mx=Math.max(...A.map(r=>r.reduce((a,b)=>a+Math.abs(b),0)));if(!mx)throw new Error('All values zero.');return A.map(r=>r.map(v=>v/mx));}
+function eye(n){return Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));}
+function sub(A,B){return A.map((r,i)=>r.map((v,j)=>v-B[i][j]));}
+function mul(A,B){const n=A.length,m=B[0].length,p=B.length,C=Array.from({length:n},()=>Array(m).fill(0));for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(let k2=0;k2<p;k2++)C[i][j]+=A[i][k2]*B[k2][j];return C;}
+function inv(M){
+  const n=M.length,A=M.map((r,i)=>[...r,...eye(n)[i]]);
+  for(let i=0;i<n;i++){let mr=i;for(let k2=i+1;k2<n;k2++)if(Math.abs(A[k2][i])>Math.abs(A[mr][i]))mr=k2;[A[i],A[mr]]=[A[mr],A[i]];const pv=A[i][i];if(Math.abs(pv)<1e-12)throw new Error('Singular matrix.');for(let j=0;j<2*n;j++)A[i][j]/=pv;for(let k2=0;k2<n;k2++){if(k2!==i){const f=A[k2][i];for(let j=0;j<2*n;j++)A[k2][j]-=f*A[i][j];}}}
+  return A.map(r=>r.slice(n));
+}
+
+function runDematel(){
+  try{
+    const A=getMx(),X=normMx(A),I=eye(n),T=mul(X,inv(sub(I,X)));
+    const D=T.map(r=>r.reduce((a,b)=>a+b,0));
+    const R=T[0].map((_,j)=>T.reduce((s,r)=>s+r[j],0));
+    results=factors.map((f,i)=>({factor:f,short:getShortLabel(i),D:D[i],R:R[i],prominence:D[i]+R[i],relation:D[i]-R[i],group:D[i]-R[i]>=0?'Cause':'Effect'}));
+    renderSummary();renderResults();redraw();
+    showToast('DEMATEL complete.');
+  }catch(e){showToast(e.message,'var(--red)');}
+}
+
+function renderSummary(){
+  const cc=results.filter(r=>r.group==='Cause').length;
+  const tp=results.slice().sort((a,b)=>b.prominence-a.prominence)[0];
+  document.getElementById('sumArea').innerHTML=`<div class="sum-row">
+    <div class="scard"><div class="val">${n}</div><div class="lbl">Factors</div></div>
+    <div class="scard"><div class="val">${k}</div><div class="lbl">Experts</div></div>
+    <div class="scard"><div class="val" style="color:var(--green);">${cc}</div><div class="lbl">Cause</div></div>
+    <div class="scard"><div class="val" style="color:var(--red);">${n-cc}</div><div class="lbl">Effect</div></div>
+    <div class="scard"><div class="val" style="font-size:11px;color:var(--accent2);">${tp?esc(tp.short):'—'}</div><div class="lbl">Top Prominence</div></div>
+  </div>`;
+}
+
+function renderResults(){
+  let h='<table class="rtbl" style="width:100%;"><thead><tr><th>Factor</th><th>D</th><th>R</th><th>D+R</th><th>D−R</th><th>Group</th></tr></thead><tbody>';
+  results.forEach(r=>{
+    const tag=r.group==='Cause'?`<span class="cause-tag">CAUSE</span>`:`<span class="effect-tag">EFFECT</span>`;
+    h+=`<tr><td style="text-align:left;padding-left:12px;font-size:11px;">${esc(r.factor)}</td><td>${r.D.toFixed(3)}</td><td>${r.R.toFixed(3)}</td><td>${r.prominence.toFixed(3)}</td><td>${r.relation.toFixed(3)}</td><td>${tag}</td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('resultWrap').innerHTML=h;
+}
+
+/* ══════════════ CHART RENDERING ══════════════ */
+/* Custom plugins */
+const bgPlugin={id:'bg',beforeDraw(chart){
+  const ctx=chart.ctx;
+  ctx.save();ctx.fillStyle=vs.bgColor;ctx.fillRect(0,0,chart.width,chart.height);ctx.restore();
+}};
+const zeroLinePlugin={id:'zeroline',afterDraw(chart){
+  if(!vs.showZero||chart.config.type!=='scatter')return;
+  const ctx=chart.ctx,y=chart.scales.y,x=chart.scales.x;
+  const y0=y.getPixelForValue(0);
+  ctx.save();ctx.beginPath();ctx.moveTo(x.left,y0);ctx.lineTo(x.right,y0);
+  ctx.strokeStyle=vs.zeroColor;ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();
+}};
+const quadPlugin={id:'quad',afterDraw(chart){
+  if(!vs.showQuad||chart.config.type!=='scatter')return;
+  const ctx=chart.ctx,y=chart.scales.y,x=chart.scales.x;
+  const y0=y.getPixelForValue(0),xMid=x.left+(x.right-x.left)/2;
+  ctx.save();
+  ctx.fillStyle='rgba(16,185,129,0.06)';ctx.fillRect(xMid,y.top,x.right-xMid,y0-y.top);
+  ctx.fillStyle='rgba(239,68,68,0.06)';ctx.fillRect(x.left,y0,xMid-x.left,y.bottom-y0);
+  ctx.restore();
+}};
+
+Chart.register(ChartDataLabels,bgPlugin,zeroLinePlugin,quadPlugin);
+
+function buildFont(size){return{family:vs.fontFamily,size:size};}
+
+function redraw(){
+  if(!results.length)return;
+  buildScatter();buildBar();
+}
+
+function buildScatter(){
+  const ctx=document.getElementById('scatterChart');
+  if(sChart)sChart.destroy();
+
+  const causeData=results.filter(r=>r.group==='Cause')
+    .map(r=>({x:r.prominence,y:r.relation,label:r.short,full:r.factor}));
+  const effectData=results.filter(r=>r.group==='Effect')
+    .map(r=>({x:r.prominence,y:r.relation,label:r.short,full:r.factor}));
+
+  sChart=new Chart(ctx,{
+    type:'scatter',
+    plugins:[ChartDataLabels,bgPlugin,zeroLinePlugin,quadPlugin],
+    data:{datasets:[
+      {label:'Cause',data:causeData,
+       pointBackgroundColor:vs.causeColor,pointBorderColor:vs.causeColor,
+       pointRadius:vs.pointSize,pointHoverRadius:vs.pointSize+3},
+      {label:'Effect',data:effectData,
+       pointBackgroundColor:vs.effectColor,pointBorderColor:vs.effectColor,
+       pointRadius:vs.pointSize,pointHoverRadius:vs.pointSize+3}
+    ]},
+    options:{
+      responsive:true,
+      animation:{duration:250},
+      plugins:{
+        title:{display:!!vs.scTitle,text:vs.scTitle,color:vs.axisColor,font:buildFont(vs.titleSize)},
+        legend:{display:true,labels:{color:vs.axisColor,font:buildFont(vs.legendSize)}},
+        tooltip:{callbacks:{label:c=>`${c.raw.full}: (${c.raw.x.toFixed(3)}, ${c.raw.y.toFixed(3)})`},backgroundColor:'rgba(0,0,0,0.75)'},
+        datalabels:{
+          display:vs.showLabels,
+          formatter:(v)=>v.label,
+          color:vs.labelColor,
+          font:buildFont(vs.dlSize),
+          offset:vs.labelOffset,
+          anchor:'end',align:'top',
+          padding:2
+        }
+      },
+      scales:{
+        x:{title:{display:true,text:vs.scX,color:vs.axisColor,font:buildFont(vs.axisSize)},
+           ticks:{color:vs.axisColor,font:buildFont(vs.tickSize)},
+           grid:{color:vs.gridColor,display:vs.showGrid}},
+        y:{title:{display:true,text:vs.scY,color:vs.axisColor,font:buildFont(vs.axisSize)},
+           ticks:{color:vs.axisColor,font:buildFont(vs.tickSize)},
+           grid:{color:vs.gridColor,display:vs.showGrid}}
+      }
+    }
+  });
+}
+
+function buildBar(){
+  const ctx=document.getElementById('barChart');
+  if(bChart)bChart.destroy();
+
+  function hex2rgba(hex,a){
+    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  bChart=new Chart(ctx,{
+    type:'bar',
+    plugins:[bgPlugin],
+    data:{
+      labels:results.map(r=>r.short),
+      datasets:[
+        {label:'D',data:results.map(r=>r.D),
+         backgroundColor:hex2rgba(vs.dBarColor,0.78),borderColor:vs.dBarColor,borderWidth:1,barThickness:vs.barThick},
+        {label:'R',data:results.map(r=>r.R),
+         backgroundColor:hex2rgba(vs.rBarColor,0.65),borderColor:vs.rBarColor,borderWidth:1,barThickness:vs.barThick}
+      ]
+    },
+    options:{
+      responsive:true,
+      animation:{duration:250},
+      plugins:{
+        datalabels:{display:false},
+        title:{display:!!vs.barTitle,text:vs.barTitle,color:vs.axisColor,font:buildFont(vs.titleSize)},
+        legend:{display:vs.showLegend,labels:{color:vs.axisColor,font:buildFont(vs.legendSize)}}
+      },
+      scales:{
+        x:{ticks:{color:vs.axisColor,font:buildFont(vs.tickSize)},grid:{display:false}},
+        y:{beginAtZero:true,
+           title:{display:!!vs.barY,text:vs.barY,color:vs.axisColor,font:buildFont(vs.axisSize)},
+           ticks:{color:vs.axisColor,font:buildFont(vs.tickSize)},
+           grid:{color:vs.gridColor,display:vs.showGrid}}
+      }
+    }
+  });
+}
+
+/* ══════════════ PNG DOWNLOAD ══════════════ */
+function dlChart(type){
+  if(!results.length){showToast('Run DEMATEL first.','var(--orange)');return;}
+  const chart=type==='scatter'?sChart:bChart;
+  if(!chart){showToast('Chart not rendered.','var(--red)');return;}
+
+  // High-res canvas
+  const dpr=vs.dpr||2;
+  const origCanvas=chart.canvas;
+  const w=origCanvas.width, h=origCanvas.height;
+  const hc=document.createElement('canvas');
+  hc.width=w*dpr; hc.height=h*dpr;
+  const hctx=hc.getContext('2d');
+  hctx.scale(dpr,dpr);
+  hctx.fillStyle=vs.bgColor;
+  hctx.fillRect(0,0,w,h);
+  hctx.drawImage(origCanvas,0,0,w,h);
+
+  const a=document.createElement('a');
+  a.href=hc.toDataURL('image/png',1.0);
+  a.download=`dematel_${type}_${Date.now()}.png`;
+  a.click();
+  showToast(`${type==='scatter'?'Scatter':'Bar'} chart downloaded (${dpr}×).`);
+}
+
+/* ══════════════ PUBLICATION WINDOW ══════════════ */
+function openVisWindow(){
+  if(!results.length){showToast('Run DEMATEL first.','var(--orange)');return;}
+  const w=window.open('','_blank','width=1200,height=1050');
+  const tableRows=results.map(r=>`<tr><td>${escV(r.factor)}</td><td>${r.D.toFixed(3)}</td><td>${r.R.toFixed(3)}</td><td>${r.prominence.toFixed(3)}</td><td>${r.relation.toFixed(3)}</td><td class="${r.group==='Cause'?'c':'e'}">${r.group}</td></tr>`).join('');
+  const rj=JSON.stringify(results).replace(/\\/g,'\\\\').replace(/'/g,'\\u0027');
+  const vj=JSON.stringify(vs).replace(/\\/g,'\\\\').replace(/'/g,'\\u0027');
+
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>DEMATEL Publication Output</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"><\/script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'${vs.fontFamily}','Source Serif 4',serif;background:#fff;color:#111;padding:48px;}
+h1{font-size:20px;font-weight:700;margin-bottom:4px;}
+.meta{font-size:11px;color:#888;font-family:monospace;margin-bottom:28px;}
+.toolbar{margin-bottom:28px;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{padding:8px 18px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:700;}
+.bp{background:#1d4ed8;color:#fff;}.bg{background:#059669;color:#fff;}.bw{background:#666;color:#fff;}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:36px;}
+.cb{border:1px solid #e5e7eb;border-radius:8px;padding:20px;background:#fff;}
+.cap{text-align:center;font-size:11px;color:#6b7280;margin-top:10px;font-family:monospace;}
+h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#374151;margin:28px 0 10px;}
+table{border-collapse:collapse;width:100%;font-size:12px;}
+th{background:#f1f5f9;border:1px solid #cbd5e1;padding:8px 12px;font-weight:700;color:#1e40af;font-size:10px;letter-spacing:.04em;}
+td{border:1px solid #e2e8f0;padding:7px 12px;font-family:monospace;}
+td.c{color:#059669;font-weight:700;}td.e{color:#dc2626;font-weight:700;}
+tr:nth-child(even)td{background:#f8fafc;}
+@media print{.toolbar{display:none;}.chart-row{break-inside:avoid;}table{page-break-inside:avoid;}}
+</style></head><body>
+<h1>Fuzzy DEMATEL Analysis</h1>
+<div class="meta">n = ${n} factors &nbsp;|&nbsp; k = ${k} experts &nbsp;|&nbsp; Paths = ${n*(n-1)} &nbsp;|&nbsp; Generated by Fuzzy DEMATEL Analyzer v4.0</div>
+<div class="toolbar">
+  <button class="btn bp" onclick="window.print()">⎙ Print / Save PDF</button>
+  <button class="btn bg" onclick="dlPNG('sc')">↓ Scatter PNG</button>
+  <button class="btn bg" onclick="dlPNG('b')">↓ Bar PNG</button>
+  <button class="btn bw" onclick="dlData()">↓ CSV</button>
+</div>
+<div class="chart-row">
+  <div class="cb"><canvas id="sc"></canvas><div class="cap" id="c1">${document.getElementById('cap1').textContent}</div></div>
+  <div class="cb"><canvas id="b"></canvas><div class="cap" id="c2">${document.getElementById('cap2').textContent}</div></div>
+</div>
+<h2>Table 1. DEMATEL Results (n=${n}, k=${k})</h2>
+<table><thead><tr><th>FACTOR</th><th>D</th><th>R</th><th>D+R (PROMINENCE)</th><th>D−R (RELATION)</th><th>GROUP</th></tr></thead>
+<tbody>${tableRows}</tbody></table>
+<script>
+const R2=JSON.parse('${rj}');
+const V=JSON.parse('${vj}');
+Chart.register(ChartDataLabels);
+function bf(s){return{family:V.fontFamily,size:s};}
+const bgP={id:'bg',beforeDraw(c){c.ctx.save();c.ctx.fillStyle=V.bgColor;c.ctx.fillRect(0,0,c.width,c.height);c.ctx.restore();}};
+const zlP={id:'zl',afterDraw(c){if(!V.showZero||c.config.type!=='scatter')return;const ctx=c.ctx,y=c.scales.y,x=c.scales.x,y0=y.getPixelForValue(0);ctx.save();ctx.beginPath();ctx.moveTo(x.left,y0);ctx.lineTo(x.right,y0);ctx.strokeStyle=V.zeroColor;ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();}};
+Chart.register(bgP,zlP);
+const sc=new Chart(document.getElementById('sc'),{type:'scatter',plugins:[ChartDataLabels,bgP,zlP],
+data:{datasets:[
+  {label:'Cause',data:R2.filter(r=>r.group==='Cause').map(r=>({x:r.prominence,y:r.relation,label:r.short,full:r.factor})),pointBackgroundColor:V.causeColor,pointBorderColor:V.causeColor,pointRadius:V.pointSize,pointHoverRadius:V.pointSize+3},
+  {label:'Effect',data:R2.filter(r=>r.group==='Effect').map(r=>({x:r.prominence,y:r.relation,label:r.short,full:r.factor})),pointBackgroundColor:V.effectColor,pointBorderColor:V.effectColor,pointRadius:V.pointSize,pointHoverRadius:V.pointSize+3}
+]},options:{responsive:true,plugins:{
+  title:{display:!!V.scTitle,text:V.scTitle,color:V.axisColor,font:bf(V.titleSize)},
+  legend:{display:true,labels:{color:V.axisColor,font:bf(V.legendSize)}},
+  tooltip:{callbacks:{label:c=>c.raw.full+': ('+c.raw.x.toFixed(3)+', '+c.raw.y.toFixed(3)+')'}},
+  datalabels:{display:V.showLabels,formatter:v=>v.label,color:V.labelColor,font:bf(V.dlSize),offset:V.labelOffset,anchor:'end',align:'top'}
+},scales:{x:{title:{display:true,text:V.scX,color:V.axisColor,font:bf(V.axisSize)},ticks:{color:V.axisColor,font:bf(V.tickSize)},grid:{color:V.gridColor,display:V.showGrid}},y:{title:{display:true,text:V.scY,color:V.axisColor,font:bf(V.axisSize)},ticks:{color:V.axisColor,font:bf(V.tickSize)},grid:{color:V.gridColor,display:V.showGrid}}}}});
+function h2r(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return \`rgba(\${r},\${g},\${b},\${a})\`;}
+const bc=new Chart(document.getElementById('b'),{type:'bar',plugins:[bgP],
+data:{labels:R2.map(r=>r.short),datasets:[
+  {label:'D',data:R2.map(r=>r.D),backgroundColor:h2r(V.dBarColor,0.78),borderColor:V.dBarColor,borderWidth:1,barThickness:V.barThick},
+  {label:'R',data:R2.map(r=>r.R),backgroundColor:h2r(V.rBarColor,0.65),borderColor:V.rBarColor,borderWidth:1,barThickness:V.barThick}
+]},options:{responsive:true,plugins:{datalabels:{display:false},title:{display:!!V.barTitle,text:V.barTitle,color:V.axisColor,font:bf(V.titleSize)},legend:{display:V.showLegend,labels:{color:V.axisColor,font:bf(V.legendSize)}}},scales:{x:{ticks:{color:V.axisColor,font:bf(V.tickSize)},grid:{display:false}},y:{beginAtZero:true,title:{display:!!V.barY,text:V.barY,color:V.axisColor,font:bf(V.axisSize)},ticks:{color:V.axisColor,font:bf(V.tickSize)},grid:{color:V.gridColor,display:V.showGrid}}}}});
+function dlPNG(id){
+  const c=id==='sc'?sc:bc;
+  const a=document.createElement('a');a.href=c.toBase64Image('image/png',1.0);
+  a.download='dematel_'+id+'_'+Date.now()+'.png';a.click();
+}
+function dlData(){
+  const rows=R2.map(r=>['"'+r.factor+'"',r.D.toFixed(6),r.R.toFixed(6),r.prominence.toFixed(6),r.relation.toFixed(6),r.group].join(','));
+  const csv='Factor,D,R,D+R,D-R,Group\\n'+rows.join('\\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='dematel_results.csv';a.click();
+}
+<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ══════════════ CSV / SAVE ══════════════ */
+function csvContent(){
+  if(!results.length)return'';
+  let c=`Fuzzy DEMATEL Results\nn=${n} | k=${k} | Paths=${n*(n-1)}\n\nFactor,D,R,D+R,D-R,Group\n`;
+  c+=results.map(r=>`"${r.factor}",${r.D.toFixed(6)},${r.R.toFixed(6)},${r.prominence.toFixed(6)},${r.relation.toFixed(6)},${r.group}`).join('\n');
+  c+='\n\nMean Matrix (rows=From cols=To)\n,'+factors.map(f=>`"${f}"`).join(',')+'\n';
+  for(let i=0;i<n;i++)c+=`"${factors[i]}",`+matrix[i].map((v,j)=>i===j?'0':(v===null?'':Number(v).toFixed(3))).join(',')+'\n';
+  return c;
+}
+function dlCSV(){
+  if(!results.length){showToast('Run DEMATEL first.','var(--orange)');return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvContent()],{type:'text/csv;charset=utf-8;'}));a.download='dematel_results.csv';a.click();URL.revokeObjectURL(a.href);showToast('CSV saved.');
+}
+async function saveFolder(){
+  if(!results.length){showToast('Run DEMATEL first.','var(--orange)');return;}
+  if(!window.showDirectoryPicker){showToast('Chrome/Edge required for folder save.','var(--orange)');dlCSV();return;}
+  try{const d=await window.showDirectoryPicker();const fh=await d.getFileHandle('dematel_results.csv',{create:true});const wr=await fh.createWritable();await wr.write(csvContent());await wr.close();showToast('Saved to folder.');}
+  catch(e){if(e.name!=='AbortError')showToast('Error: '+e.message,'var(--red)');}
+}
+
+/* ══════════════ UTILS ══════════════ */
+function showToast(msg,color){
+  const t=document.getElementById('toast');t.textContent=msg;t.style.background=color||'var(--green)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+function esc(t){return String(t).replace(/[&<>"]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]));}
+function escV(t){return esc(t);}
+
+
+/* ════════════════════════════════════════════
+   PAGE APPEARANCE — THEME & FONT SWITCHER
+════════════════════════════════════════════ */
+const PAGE_THEMES = {
+  'midnight': {
+    label:'Midnight', accent:'#4f8ef7',
+    vars:{'--bg':'#0b0f1a','--surface':'#111827','--surface2':'#1a2235','--surface3':'#212d42','--border':'#263047','--text':'#e8edf5','--muted':'#5a6a85','--subtle':'#8899b4'},
+    dot1:'#4f8ef7', dot2:'#22d3ee', bg:'#0b0f1a', lbl:'#8899b4'
+  },
+  'charcoal': {
+    label:'Charcoal', accent:'#4f8ef7',
+    vars:{'--bg':'#111111','--surface':'#1c1c1c','--surface2':'#252525','--surface3':'#2e2e2e','--border':'#383838','--text':'#ebebeb','--muted':'#707070','--subtle':'#999999'},
+    dot1:'#4f8ef7', dot2:'#22d3ee', bg:'#111111', lbl:'#999'
+  },
+  'forest': {
+    label:'Forest', accent:'#34d399',
+    vars:{'--bg':'#081510','--surface':'#0f2018','--surface2':'#152a1e','--surface3':'#1b3326','--border':'#1f3d2b','--text':'#d4edd8','--muted':'#4a7a5a','--subtle':'#6fa380','--accent':'#34d399','--accent2':'#6ee7b7'},
+    dot1:'#34d399', dot2:'#6ee7b7', bg:'#081510', lbl:'#6fa380'
+  },
+  'warm': {
+    label:'Warm', accent:'#f59e0b',
+    vars:{'--bg':'#16100e','--surface':'#211815','--surface2':'#2d201c','--surface3':'#3a2a24','--border':'#3d2e28','--text':'#ede5e0','--muted':'#7a6058','--subtle':'#a08070','--accent':'#f59e0b','--accent2':'#fcd34d'},
+    dot1:'#f59e0b', dot2:'#fcd34d', bg:'#16100e', lbl:'#a08070'
+  },
+  'paper': {
+    label:'Paper', accent:'#2563eb',
+    vars:{'--bg':'#f5f7fa','--surface':'#ffffff','--surface2':'#eef1f6','--surface3':'#e4e9f2','--border':'#d1d8e4','--text':'#1a2235','--muted':'#6b7a99','--subtle':'#8899b4','--accent':'#2563eb','--accent2':'#0891b2'},
+    dot1:'#2563eb', dot2:'#0891b2', bg:'#f5f7fa', lbl:'#6b7a99'
+  }
+};
+
+const PAGE_FONTS = {
+  'sora':   {label:'Sora',    family:"'Sora', sans-serif"},
+  'system': {label:'System',  family:"system-ui, -apple-system, sans-serif"},
+  'serif':  {label:'Serif',   family:"'Georgia', 'Times New Roman', serif"},
+  'mono':   {label:'Mono',    family:"'JetBrains Mono', monospace"},
+};
+
+let currentTheme = 'midnight';
+let currentFont  = 'sora';
+
+/* Build swatch and pill UI */
+function buildAPUI(){
+  const sw = document.getElementById('themeSwatch');
+  sw.innerHTML = Object.entries(PAGE_THEMES).map(([key,t])=>`
+    <div class="tswatch${key===currentTheme?' active':''}" id="ts-${key}" onclick="applyPageTheme('${key}')" title="${t.label}">
+      <div class="tswatch-bg" style="background:${t.bg};">
+        <div class="tswatch-dot" style="background:${t.dot1};"></div>
+        <div class="tswatch-dot" style="background:${t.dot2};"></div>
+      </div>
+      <div class="tswatch-lbl" style="background:${t.bg};color:${t.lbl};">${t.label}</div>
+    </div>`).join('');
+
+  const fp = document.getElementById('fontPills');
+  fp.innerHTML = Object.entries(PAGE_FONTS).map(([key,f])=>`
+    <span class="fpill${key===currentFont?' active':''}" id="fp-${key}"
+          style="font-family:${f.family}" onclick="applyPageFont('${key}')">${f.label}</span>`).join('');
+}
+
+function applyPageTheme(key){
+  const t = PAGE_THEMES[key]; if(!t) return;
+  const root = document.documentElement.style;
+  Object.entries(t.vars).forEach(([k,v])=> root.setProperty(k, v));
+  currentTheme = key;
+  /* Sync accent dot in header */
+  document.getElementById('apDot').style.background = t.dot1;
+  /* Re-render swatch active state */
+  document.querySelectorAll('.tswatch').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById('ts-'+key); if(el)el.classList.add('active');
+  /* Persist */
+  try{localStorage.setItem('fdematel_theme', key);}catch(e){}
+}
+
+function applyPageFont(key){
+  const f = PAGE_FONTS[key]; if(!f) return;
+  document.body.style.fontFamily = f.family;
+  currentFont = key;
+  document.querySelectorAll('.fpill').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById('fp-'+key); if(el)el.classList.add('active');
+  try{localStorage.setItem('fdematel_font', key);}catch(e){}
+}
+
+function toggleAP(e){
+  e.stopPropagation();
+  document.getElementById('apPanel').classList.toggle('open');
+}
+function closeAP(){document.getElementById('apPanel').classList.remove('open');}
+document.addEventListener('click', e=>{
+  const wrap=document.getElementById('apWrap');
+  if(wrap&&!wrap.contains(e.target)) closeAP();
+});
+
+/* Restore saved preferences */
+function restoreAP(){
+  try{
+    const t=localStorage.getItem('fdematel_theme');
+    const fn=localStorage.getItem('fdematel_font');
+    if(t && PAGE_THEMES[t]) applyPageTheme(t);
+    if(fn && PAGE_FONTS[fn]) applyPageFont(fn);
+  }catch(e){}
+  buildAPUI();
+}
+
+// Boot
+initAll();
+restoreAP();
+</script>
+</body>
+</html>
